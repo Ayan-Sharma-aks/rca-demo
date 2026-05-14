@@ -1,0 +1,24 @@
+2024-01-15 11:30:05 [INFO]  Maven build starting — phase: test
+2024-01-15 11:30:05 [INFO]  Resolving dependencies from pom.xml...
+2024-01-15 11:30:08 [WARN]  Dependency conflict detected during resolution:
+2024-01-15 11:30:08 [WARN]    Requested  : com.fasterxml.jackson.core:jackson-databind:2.14.0
+2024-01-15 11:30:08 [WARN]    Resolved to: com.fasterxml.jackson.core:jackson-databind:2.13.4
+2024-01-15 11:30:08 [WARN]    Winner     : spring-boot-starter:3.0.1 (dependency management BOM)
+2024-01-15 11:30:08 [WARN]    Loser      : direct dependency in pom.xml
+2024-01-15 11:30:10 [INFO]  Compilation phase: SUCCESS (0 errors)
+2024-01-15 11:30:10 [INFO]  Starting test phase...
+2024-01-15 11:30:11 [INFO]  Loading ApplicationContext for ApplicationTest...
+2024-01-15 11:30:11 [ERROR] java.lang.NoSuchMethodError:
+    com.fasterxml.jackson.databind.ObjectMapper.findAndRegisterModules()
+    Lcom/fasterxml/jackson/databind/ObjectMapper;
+    at com.example.config.JacksonConfig.objectMapper(JacksonConfig.java:28)
+    at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+2024-01-15 11:30:11 [ERROR] Caused by: java.lang.ClassNotFoundException:
+    com.fasterxml.jackson.databind.cfg.MapperBuilder
+    Loaded class from: /root/.m2/repository/com/fasterxml/jackson/core/
+                        jackson-databind/2.13.4/jackson-databind-2.13.4.jar
+    Method findAndRegisterModules was introduced in jackson-databind 2.14.x.
+    Runtime jar version: 2.13.4 — API mismatch.
+2024-01-15 11:30:11 [ERROR] ApplicationContext failed to initialize.
+2024-01-15 11:30:11 [INFO]  Tip: run  mvn dependency:tree -Dverbose | grep jackson  to inspect.
+2024-01-15 11:30:11 [FATAL] BUILD FAILED — dependency version conflict, 0 tests executed

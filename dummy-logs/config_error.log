@@ -1,0 +1,26 @@
+2024-01-15 09:15:00 [INFO]  Starting integration test suite
+2024-01-15 09:15:00 [INFO]  Spring Boot version: 3.1.4
+2024-01-15 09:15:00 [INFO]  Active profile: test
+2024-01-15 09:15:00 [INFO]  Loading application configuration from environment...
+2024-01-15 09:15:00 [DEBUG] SERVER_PORT          = 8080             OK
+2024-01-15 09:15:00 [DEBUG] SPRING_PROFILES_ACTIVE = test           OK
+2024-01-15 09:15:00 [DEBUG] APP_LOG_LEVEL        = INFO             OK
+2024-01-15 09:15:00 [DEBUG] DATABASE_URL         = NOT SET          MISSING
+2024-01-15 09:15:00 [DEBUG] REDIS_URL            = NOT SET          MISSING
+2024-01-15 09:15:00 [ERROR] Required environment variable DATABASE_URL is not set.
+2024-01-15 09:15:00 [ERROR] Required environment variable REDIS_URL is not set.
+2024-01-15 09:15:00 [ERROR] org.springframework.beans.factory.BeanCreationException:
+    Error creating bean with name 'dataSourceConfig' defined in class path resource
+    [com/example/config/DatabaseConfig.class]
+    Caused by: java.lang.IllegalStateException: DATABASE_URL environment variable must be set.
+    Expected format: jdbc:mysql://host:port/dbname?user=X&password=Y
+    at com.example.config.DatabaseConfig.validate(DatabaseConfig.java:34)
+    at com.example.config.DatabaseConfig.dataSource(DatabaseConfig.java:48)
+    at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+2024-01-15 09:15:00 [ERROR] Application context failed to load. Cannot run integration tests.
+2024-01-15 09:15:00 [INFO]  NOTE: These variables are defined in .env.local but were not
+2024-01-15 09:15:00 [INFO]  added to GitHub Actions repository secrets. Please add:
+2024-01-15 09:15:00 [INFO]    DATABASE_URL
+2024-01-15 09:15:00 [INFO]    REDIS_URL
+2024-01-15 09:15:00 [FATAL] BUILD FAILED — Configuration error, 0 tests executed

@@ -1,0 +1,30 @@
+2024-01-15 10:23:44 [INFO]  Starting test suite: DataProcessorTest
+2024-01-15 10:23:44 [INFO]  Loading test dataset from: /tmp/test-data/bulk_records.csv (2.4 GB)
+2024-01-15 10:23:45 [INFO]  Initializing DataProcessor with batch size: 50000
+2024-01-15 10:23:45 [INFO]  JVM heap configured: max=1892MB (no -Xmx flag detected)
+2024-01-15 10:23:46 [INFO]  Processing batch 1/48... (records 1 – 50000)
+2024-01-15 10:23:47 [INFO]  Processing batch 2/48... (records 50001 – 100000)
+2024-01-15 10:23:49 [WARN]  GC overhead: 72% time spent in garbage collection
+2024-01-15 10:23:50 [INFO]  Processing batch 3/48... (records 100001 – 150000)
+2024-01-15 10:23:52 [WARN]  GC overhead: 85% time spent in garbage collection
+2024-01-15 10:23:53 [INFO]  Processing batch 4/48... (records 150001 – 200000)
+2024-01-15 10:23:54 [WARN]  GC overhead: 89% time spent in garbage collection — threshold exceeded
+2024-01-15 10:23:55 [ERROR] java.lang.OutOfMemoryError: Java heap space
+    at java.util.Arrays.copyOf(Arrays.java:3236)
+    at java.util.ArrayList.grow(ArrayList.java:265)
+    at java.util.ArrayList.ensureExplicitCapacity(ArrayList.java:239)
+    at java.util.ArrayList.add(ArrayList.java:477)
+    at com.example.DataProcessor.process(DataProcessor.java:142)
+    at com.example.DataProcessor.processBatch(DataProcessor.java:98)
+    at com.example.DataProcessorTest.testBulkProcessing(DataProcessorTest.java:89)
+    at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+    at org.junit.platform.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:47)
+2024-01-15 10:23:55 [ERROR] Test FAILED: testBulkProcessing
+2024-01-15 10:23:55 [INFO]  JVM Memory Stats at time of failure:
+2024-01-15 10:23:55 [INFO]    Heap used  : 1892 MB / 1892 MB (100%)
+2024-01-15 10:23:55 [INFO]    Heap max   : 1892 MB  (no -Xmx configured — default used)
+2024-01-15 10:23:55 [INFO]    GC runs    : 847 collections in last 10 seconds
+2024-01-15 10:23:55 [INFO]    GC time    : 8.9s of last 10s spent in GC (89%)
+2024-01-15 10:23:55 [FATAL] BUILD FAILED — 1 test(s) failed, 0 passed
+2024-01-15 10:23:55 [INFO]  Total test duration: 11.2s

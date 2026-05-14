@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: rca-demo-backend
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: python backend/app.py
+    envVars:
+      - key: RCA_API_KEY
+        generateValue: false
+      - key: PORT
+        value: 10000

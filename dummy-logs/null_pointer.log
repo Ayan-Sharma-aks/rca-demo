@@ -1,0 +1,20 @@
+2024-01-15 16:45:22 [INFO]  Starting PaymentServiceTest suite
+2024-01-15 16:45:22 [INFO]  Test: testProcessPayment       PASSED  (234ms)
+2024-01-15 16:45:23 [INFO]  Test: testRefundFullAmount     RUNNING...
+2024-01-15 16:45:23 [DEBUG] PaymentService.processRefund(orderId=78234, amount=null)
+2024-01-15 16:45:23 [DEBUG] Calling OrderRepository.findById(78234)
+2024-01-15 16:45:23 [DEBUG] SQL: SELECT * FROM orders WHERE id = 78234
+2024-01-15 16:45:23 [DEBUG] Result: null (order was soft-deleted on 2024-01-12)
+2024-01-15 16:45:23 [DEBUG] orders.deleted_at = '2024-01-12 08:30:00', is_active = false
+2024-01-15 16:45:23 [ERROR] java.lang.NullPointerException:
+    Cannot invoke "com.example.model.Order.getAmount()" because "order" is null
+    at com.example.PaymentService.processRefund(PaymentService.java:89)
+    at com.example.PaymentService.handleRefundRequest(PaymentService.java:61)
+    at com.example.PaymentServiceTest.testRefundFullAmount(PaymentServiceTest.java:145)
+    at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+2024-01-15 16:45:23 [ERROR] Test FAILED: testRefundFullAmount
+2024-01-15 16:45:23 [INFO]  Test: testPartialRefund        PASSED  (198ms)
+2024-01-15 16:45:23 [INFO]  Root issue: OrderRepository.findById() returns null for
+2024-01-15 16:45:23 [INFO]  soft-deleted orders but PaymentService does not guard against it.
+2024-01-15 16:45:23 [FATAL] BUILD FAILED — 1 test(s) failed, 2 passed

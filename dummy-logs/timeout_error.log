@@ -1,0 +1,25 @@
+2024-01-15 14:32:10 [INFO]  Starting UserServiceTest suite
+2024-01-15 14:32:10 [INFO]  Connecting to test database: jdbc:mysql://localhost:3306/testdb
+2024-01-15 14:32:10 [INFO]  HikariCP pool initialized: maxPoolSize=5, connectionTimeout=30000ms
+2024-01-15 14:32:11 [INFO]  Test: testGetUserById          PASSED  (45ms)
+2024-01-15 14:32:11 [INFO]  Test: testCreateUser           PASSED  (120ms)
+2024-01-15 14:32:12 [INFO]  Test: testUpdateUserProfile    PASSED  (88ms)
+2024-01-15 14:32:12 [INFO]  Test: testGetOrderHistory      RUNNING...
+2024-01-15 14:32:12 [DEBUG] Executing: SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC
+2024-01-15 14:32:12 [DEBUG] Query plan: FULL TABLE SCAN (orders) — no index on user_id
+2024-01-15 14:32:12 [DEBUG] Rows in orders table: 4,820,441
+2024-01-15 14:32:12 [DEBUG] HikariCP pool status: 4/5 connections in use
+2024-01-15 14:32:22 [WARN]  Slow query detected: execution time 10s — threshold is 5s
+2024-01-15 14:32:32 [WARN]  Query still running at 20s — connection held by UserService thread
+2024-01-15 14:32:42 [WARN]  HikariCP pool status: 5/5 connections in use (pool exhausted)
+2024-01-15 14:32:42 [ERROR] com.zaxxer.hikari.pool.ProxyConnection: Connection is not available, request timed out after 30000ms
+2024-01-15 14:32:42 [ERROR] Caused by: java.sql.SQLTimeoutException: Timeout waiting for connection from pool
+    at com.zaxxer.hikari.pool.HikariPool.getConnection(HikariPool.java:213)
+    at com.zaxxer.hikari.pool.HikariPool.getConnection(HikariPool.java:163)
+    at com.example.UserService.getOrderHistory(UserService.java:156)
+    at com.example.UserServiceTest.testGetOrderHistory(UserServiceTest.java:201)
+    at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+2024-01-15 14:32:42 [ERROR] Test FAILED: testGetOrderHistory
+2024-01-15 14:32:42 [INFO]  Pool diagnostics: 5/5 connections busy, 0 idle, longest hold=30.1s
+2024-01-15 14:32:42 [INFO]  Longest query: SELECT on orders table (full scan, user_id not indexed)
+2024-01-15 14:32:42 [FATAL] BUILD FAILED — 1 test(s) failed, 3 passed

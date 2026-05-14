@@ -1,0 +1,108 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      failure_type:
+        description: 'Failure scenario to simulate'
+        required: false
+        default: 'oom'
+        type: choice
+        options:
+          - oom
+          - timeout
+          - config
+          - null_pointer
+          - dependency
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set failure type env
+        run: |
+          echo "FAILURE_TYPE=${{ github.event.inputs.failure_type || 'oom' }}" >> $GITHUB_ENV
+
+      - name: Build application
+        run: |
+          echo "::group::Build Step"
+          echo "Building application..."
+          sleep 1
+          echo "Compilation successful. 0 errors, 0 warnings."
+          echo "::endgroup::"
+
+      - name: Run test suite
+        id: run_tests
+        run: |
+          echo "::group::Test Execution"
+          echo "Running test suite for failure type: $FAILURE_TYPE"
+          sleep 1
+          echo "::error::Test execution failed - simulated $FAILURE_TYPE error"
+          exit 1
+          echo "::endgroup::"
+        continue-on-error: true
+
+      - name: Collect failure logs
+        if: steps.run_tests.outcome == 'failure'
+        run: |
+          echo "::group::Log Collection"
+          LOG_FILE="dummy-logs/${FAILURE_TYPE}_error.log"
+
+          if [ ! -f "$LOG_FILE" ]; then
+            echo "Log file not found: $LOG_FILE — falling back to oom_error.log"
+            LOG_FILE="dummy-logs/oom_error.log"
+          fi
+
+          cp "$LOG_FILE" failure.log
+
+          {
+            echo ""
+            echo "=== GITHUB ACTIONS JOB METADATA ==="
+            echo "Run ID     : ${{ github.run_id }}"
+            echo "Run Number : ${{ github.run_number }}"
+            echo "Job        : build-and-test"
+            echo "Trigger    : ${{ github.event_name }}"
+            echo "Actor      : ${{ github.actor }}"
+            echo "Repository : ${{ github.repository }}"
+            echo "SHA        : ${{ github.sha }}"
+            echo "Timestamp  : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "Failure Type: $FAILURE_TYPE"
+            echo "===================================="
+          } >> failure.log
+
+          echo "Log collected: $(wc -l < failure.log) lines"
+          echo "::endgroup::"
+
+      - name: Upload failure logs as artifact
+        if: steps.run_tests.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-logs
+          path: failure.log
+          retention-days: 7
+
+      - name: Write failure summary
+        if: steps.run_tests.outcome == 'failure'
+        run: |
+          {
+            echo "## CI Pipeline — Build Failed"
+            echo ""
+            echo "| Field | Value |"
+            echo "|-------|-------|"
+            echo "| **Failure Type** | \`$FAILURE_TYPE\` |"
+            echo "| **Run ID** | \`${{ github.run_id }}\` |"
+            echo "| **Triggered by** | ${{ github.actor }} |"
+            echo ""
+            echo "Logs uploaded as artifact \`failure-logs\`."
+            echo "The RCA Trigger workflow will automatically analyze this failure."
+          } >> $GITHUB_STEP_SUMMARY
+
+      - name: Mark job as failed
+        if: steps.run_tests.outcome == 'failure'
+        run: exit 1

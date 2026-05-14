@@ -1,0 +1,168 @@
+name: RCA Trigger
+
+on:
+  workflow_run:
+    workflows: ["CI Pipeline"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      failure_type:
+        description: 'Log type to analyze (manual test)'
+        required: false
+        default: 'oom'
+        type: choice
+        options:
+          - oom
+          - timeout
+          - config
+          - null_pointer
+          - dependency
+
+# Required for downloading artifacts from another workflow run
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  analyze-failure:
+    runs-on: ubuntu-latest
+    # Run if: manually triggered OR the CI Pipeline workflow actually failed
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'failure'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── Path A: triggered automatically by workflow_run ──────────────────
+      - name: Download failure logs (from workflow_run)
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: failure-logs
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
+      # ── Path B: manually triggered for quick testing ─────────────────────
+      - name: Prepare logs (from workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          FAILURE_TYPE="${{ github.event.inputs.failure_type || 'oom' }}"
+          echo "Manual trigger — using dummy log: $FAILURE_TYPE"
+          cp "dummy-logs/${FAILURE_TYPE}_error.log" failure.log
+          echo "Log prepared: $(wc -l < failure.log) lines"
+
+      # ── Sanity check ─────────────────────────────────────────────────────
+      - name: Verify log file
+        run: |
+          if [ ! -f "failure.log" ]; then
+            echo "::error::failure.log not found. Artifact download may have failed."
+            echo "This can happen if the CI Pipeline job failed before the upload step."
+            exit 1
+          fi
+          echo "Log file found: $(wc -l < failure.log) lines"
+          echo "--- First 15 lines ---"
+          head -15 failure.log
+          echo "----------------------"
+
+      # ── Core step: POST to RCA backend ────────────────────────────────────
+      - name: Send logs to RCA backend
+        id: rca_call
+        run: |
+          echo "::group::RCA API Call"
+
+          LOG_CONTENT=$(base64 -w 0 failure.log)
+
+          PAYLOAD=$(printf '{
+            "run_id": "%s",
+            "job_name": "build-and-test",
+            "platform": "github-actions",
+            "repository": "%s",
+            "trigger": "%s",
+            "logs_b64": "%s"
+          }' \
+            "${{ github.run_id }}" \
+            "${{ github.repository }}" \
+            "${{ github.event_name }}" \
+            "$LOG_CONTENT")
+
+          echo "Backend URL: ${{ secrets.RCA_BACKEND_URL }}/api/analyze"
+
+          RESPONSE=$(curl -s -w "\n__STATUS__%{http_code}" \
+            -X POST "${{ secrets.RCA_BACKEND_URL }}/api/analyze" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${{ secrets.RCA_API_KEY }}" \
+            -d "$PAYLOAD" \
+            --max-time 30)
+
+          HTTP_STATUS=$(echo "$RESPONSE" | grep "__STATUS__" | sed 's/__STATUS__//')
+          BODY=$(echo "$RESPONSE" | grep -v "__STATUS__")
+
+          echo "HTTP Status : $HTTP_STATUS"
+          echo "Response:"
+          echo "$BODY" | python3 -m json.tool 2>/dev/null || echo "$BODY"
+
+          echo "$BODY" > rca_response.json
+          echo "HTTP_STATUS=$HTTP_STATUS" >> $GITHUB_ENV
+
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "::error::RCA backend returned HTTP $HTTP_STATUS"
+            cat rca_response.json
+            exit 1
+          fi
+
+          echo "RCA analysis successful."
+          echo "::endgroup::"
+
+      # ── Write structured RCA into the job summary ─────────────────────────
+      - name: Write RCA to job summary
+        if: always() && env.HTTP_STATUS == '200'
+        run: |
+          python3 - <<'EOF'
+          import json, os
+
+          with open("rca_response.json") as f:
+              d = json.load(f)
+
+          fixes = d.get("fix_recommendations", [])
+          patterns = d.get("similar_patterns", [])
+
+          lines = [
+              "## Automated RCA Report",
+              "",
+              "| Field | Value |",
+              "|-------|-------|",
+              f"| **Category** | `{d.get('failure_category', 'N/A')}` |",
+              f"| **Severity** | `{d.get('severity', 'N/A')}` |",
+              f"| **Confidence** | {d.get('confidence', 'N/A')} |",
+              f"| **Component** | {d.get('affected_component', 'N/A')} |",
+              f"| **Analyzed at** | {d.get('analyzed_at', 'N/A')} |",
+              "",
+              "### Root Cause",
+              d.get("root_cause", "N/A"),
+              "",
+              "### Fix Recommendations",
+          ]
+
+          for i, fix in enumerate(fixes, 1):
+              priority = fix.get("priority", "").upper()
+              action = fix.get("action", "")
+              lines.append(f"{i}. **[{priority}]** {action}")
+              snippet = fix.get("code_snippet")
+              if snippet:
+                  lines.append(f"   ```\n   {snippet}\n   ```")
+
+          if patterns:
+              lines += ["", "### Similar Known Patterns"]
+              for p in patterns:
+                  lines.append(f"- {p}")
+
+          summary = "\n".join(lines)
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(summary)
+
+          print("Job summary written successfully.")
+          EOF
